@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dark Matter Coffee | Zendesk Messaging JWT demo</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Zendesk appends its own elements to <body>, so the layout needs its own container. -->
+  <div class="layout">
+  <!-- On the left because the Zendesk widget opens bottom right. -->
+  <section class="inspector" aria-label="Authentication inspector">
+    <header>
+      <h1>Messaging auth inspector</h1>
+      <p id="mode" class="mode">Connecting…</p>
+    </header>
+
+    <ol id="steps" class="steps">
+      <li data-step="page">Page loaded</li>
+      <li data-step="widget">Widget ready</li>
+      <li data-step="login">Signed in to site</li>
+      <li data-step="jwt">JWT issued</li>
+      <li data-step="auth">Zendesk accepted</li>
+      <li data-step="chat">Conversation</li>
+    </ol>
+
+    <p class="session">Messaging session: <strong id="session" data-status="">Unknown until a conversation is opened</strong> <span id="session-time"></span></p>
+
+    <div class="tabs" role="tablist">
+      <button role="tab" id="tab-log" aria-controls="panel-log" aria-selected="true">Journey log</button>
+      <button role="tab" id="tab-jwt" aria-controls="panel-jwt" aria-selected="false" tabindex="-1">JWT debugger</button>
+      <button role="tab" id="tab-break" aria-controls="panel-break" aria-selected="false" tabindex="-1">Break it</button>
+      <button role="tab" id="tab-agent" aria-controls="panel-agent" aria-selected="false" tabindex="-1">Agent view</button>
+    </div>
+
+    <div id="panel-log" class="panel" role="tabpanel" aria-labelledby="tab-log">
+      <div class="toolbar">
+        <span class="lane browser">Browser</span>
+        <span class="lane backend">Your backend</span>
+        <span class="lane zendesk">Zendesk</span>
+        <span class="actions">
+          <button id="report" class="quiet" title="Passwords, tokens, names and emails are left out">Copy report</button>
+          <button id="clear" class="quiet">Clear log</button>
+        </span>
+      </div>
+      <ol id="log" class="log" role="log" tabindex="0" aria-label="Journey log"></ol>
+    </div>
+
+    <div id="panel-jwt" class="panel" role="tabpanel" aria-labelledby="tab-jwt" hidden>
+      <div class="debugger">
+        <label for="token">JWT</label>
+        <textarea id="token" rows="5" spellcheck="false" autocomplete="off" placeholder="Sign in to load a JWT, or paste one here"></textarea>
+        <p class="hint">Decoded in this page and not sent anywhere. Tokens loaded from the demo have their signature hidden, so they are safe to show on a shared screen.</p>
+        <p id="jwt-error" class="error" role="alert"></p>
+        <div id="decoded" hidden>
+          <h2>Zendesk checks</h2>
+          <ul id="checks" class="checks"></ul>
+          <h2>Header</h2>
+          <pre id="jwt-header" tabindex="0"></pre>
+          <h2>Payload</h2>
+          <pre id="jwt-payload" tabindex="0"></pre>
+          <p class="hint">Anyone can decode a JWT, so never put secrets in one. Decoding does not prove it is genuine: only Zendesk and your backend hold the secret needed to verify the signature.</p>
+        </div>
+      </div>
+    </div>
+
+    <div id="panel-break" class="panel" role="tabpanel" aria-labelledby="tab-break" hidden>
+      <div class="debugger">
+        <p>Send Zendesk a JWT with one mistake in it, and see what comes back.</p>
+        <p id="break-hint" class="hint">Sign in first. Each test repeats the messaging login for that user.</p>
+        <ul id="scenarios" class="scenarios"></ul>
+      </div>
+    </div>
+
+    <div id="panel-agent" class="panel" role="tabpanel" aria-labelledby="tab-agent" hidden>
+      <div class="debugger">
+        <p>The same question from two visitors, as an agent sees it.</p>
+        <div class="visitors">
+          <section id="visitor-anonymous" class="visitor">
+            <p class="current">Current visitor</p>
+            <h2>Not signed in</h2>
+            <p class="on-site">On the website: a guest, with no JWT.</p>
+            <div class="ticket">
+              <p class="who">Web User 7f3a9c</p>
+              <p class="bubble">Where is my order?</p>
+              <dl>
+                <dt>External ID</dt><dd>None</dd>
+                <dt>Email</dt><dd>Unknown</dd>
+                <dt>History</dt><dd>This chat only</dd>
+              </dl>
+            </div>
+            <p class="meaning">The agent has to ask who this is before helping.</p>
+          </section>
+          <section id="visitor-signed-in" class="visitor">
+            <p class="current">Current visitor</p>
+            <h2>Signed in</h2>
+            <p class="on-site">On the website: logged in, JWT accepted.</p>
+            <div class="ticket">
+              <p class="who"><span id="agent-name"></span> <span class="verified" role="img" aria-label="Authenticated">✓</span></p>
+              <p class="bubble">Where is my order?</p>
+              <dl>
+                <dt>External ID</dt><dd id="agent-id"></dd>
+                <dt>Email</dt><dd id="agent-email"></dd>
+                <dt>History</dt><dd>Earlier chats, on any device</dd>
+              </dl>
+            </div>
+            <p class="meaning">The agent can look up the order straight away.</p>
+          </section>
+        </div>
+        <p class="hint">An illustration, not live data from Agent Workspace. The green check mark is how Zendesk shows an authenticated user.</p>
+      </div>
+    </div>
+  </section>
+
+  <main class="site">
+    <nav><strong>Dark Matter Coffee</strong><span>Coffee with its own gravity.</span></nav>
+
+    <form id="login" class="card" hidden>
+      <h2>Sign in</h2>
+      <label for="email">Email</label>
+      <input id="email" type="email" autocomplete="off" required>
+      <label for="password">Password</label>
+      <input id="password" type="password" autocomplete="off" required>
+      <p id="login-error" class="error" role="alert"></p>
+      <button class="primary">Sign in</button>
+      <p class="hint">Fill in a demo account:</p>
+      <div class="demo">
+        <button type="button" data-email="maya@example.com" data-password="demo-maya">Maya<small>Verified email</small></button>
+        <button type="button" data-email="theo@example.com" data-password="demo-theo">Theo<small>Unverified email</small></button>
+        <button type="button" data-email="priya@example.com" data-password="demo-priya">Priya<small>Verified email</small></button>
+        <button type="button" data-email="sam@example.com" data-password="demo-sam">Sam<small>Unverified email</small></button>
+      </div>
+    </form>
+
+    <div id="account" class="card" hidden>
+      <h2 id="greeting"></h2>
+      <dl>
+        <dt>External ID</dt><dd id="acc-id"></dd>
+        <dt>Email</dt><dd id="acc-email"></dd>
+        <dt>Plan</dt><dd id="acc-plan"></dd>
+      </dl>
+      <div id="support" hidden>
+        <label for="topic">What do you need help with?</label>
+        <select id="topic" autocomplete="off">
+          <option value="delivery">Delivery</option>
+          <option value="returns">Returns</option>
+          <option value="brewing">Brewing help</option>
+        </select>
+        <button id="open-widget" class="primary">Message support</button>
+      </div>
+      <p id="connecting" class="hint" role="status" hidden>Connecting you to support…</p>
+      <div id="support-failed" hidden>
+        <p class="error" role="alert">We could not connect you to support.</p>
+        <button id="retry" class="primary">Try again</button>
+      </div>
+      <p id="account-error" class="error" role="alert"></p>
+      <button id="logout">Sign out</button>
+    </div>
+  </main>
+  </div>
+
+  <script src="app.js" type="module"></script>
+</body>
+</html>
