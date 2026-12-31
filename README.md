@@ -1,6 +1,10 @@
 # Zendesk Messaging JWT demo
 
-Dark Matter Coffee is a mock shop with a login, a backend that signs Zendesk JWTs, and an inspector showing each authentication step as it happens.
+A simple website for testing Messaging authentication in Zendesk, playground style. Sign in to a mock coffee shop, watch each step of the JWT login as it happens, and break it on purpose to see what Zendesk says.
+
+![The demo after signing in: the journey log on the left, the mock shop on the right](docs/screenshot.png)
+
+> Not an official Zendesk product. It is not affiliated with or endorsed by Zendesk.
 
 ## Run it
 
@@ -83,3 +87,7 @@ The demo passwords are public, sessions live in memory, and it runs over HTTP on
 Tests: `npm test`. Browser tests use a stand-in for the Zendesk widget: run `npx playwright install chromium` once, then `npm run test:browser`.
 
 Reference: [Zendesk: Authenticating users in your application](https://developer.zendesk.com/documentation/conversations/messaging-platform/users/authenticating-users-your-app/)
+
+## License
+
+[MIT](LICENSE). The Inter Tight font has its own license, in `public/fonts/LICENSE.txt`.
